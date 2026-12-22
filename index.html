@@ -4,17 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CCWE | Órdenes de combustible</title>
-<meta name="ccwe-version" content="27">
+<meta name="ccwe-version" content="28">
 <script>
 (function(){"use strict";const v=document.querySelector('meta[name="ccwe-version"]').content;const u=new URL('index.html',location.href);u.search='';u.hash='';const c=new AbortController();const t=setTimeout(()=>c.abort(),6000);fetch(u+'?comprobar='+Date.now(),{cache:'no-store',signal:c.signal}).then(async r=>{if(!r.ok)return;const h=await r.text();const m=h.match(/<meta\s+name=["']ccwe-version["']\s+content=["']([^"']+)["']/i);if(!m||m[1]===v||new URL(location.href).searchParams.get('v')===m[1])return;const n=new URL(location.href);n.searchParams.set('v',m[1]);location.replace(n.toString());}).catch(()=>{}).finally(()=>clearTimeout(t));})();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
-{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f0f3f7;color:#243247;margin:0;padding:16px}h1{font-size:23px;color:#173b65;margin:0}h2{font-size:19px;color:#173b65}h3{margin-top:0}.encabezado{display:flex;align-items:center;gap:14px;margin:10px 0 22px}.logo{border:3px solid #173b65;color:#173b65;font-weight:900;font-size:21px;padding:12px 7px;letter-spacing:-1px}.subtitulo{font-size:12px;color:#526579;margin-top:5px}.tarjeta{background:white;padding:17px;border-radius:10px;margin:15px 0;box-shadow:0 1px 5px #0001}label{display:block;margin-top:15px;font-weight:bold}input,select,button{width:100%;padding:12px;margin-top:7px;border-radius:7px;font-size:16px}input,select{border:1px solid #b8c3cf;background:white}button{border:0;background:#1765ae;color:white;font-weight:bold;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.verde{background:#16834a}.gris{background:#526579}.secundario{background:#e5edf5;color:#173b65}#resultado{white-space:pre-line;line-height:1.8;overflow-wrap:anywhere}.detalle{font-size:14px;white-space:pre-line;line-height:1.6}.aviso{font-size:12px;color:#526579;line-height:1.5}.estado{font-size:14px;line-height:1.5;color:#526579}.fila{display:flex;gap:8px;align-items:center}.fila>{min-width:0}.fila select{flex:1}.fila button{width:auto;white-space:nowrap}[hidden]{display:none!important}
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f0f3f7;color:#243247;margin:0;padding:16px}h1{font-size:23px;color:#173b65;margin:0}h2{font-size:19px;color:#173b65}h3{margin-top:0}.encabezado{display:flex;align-items:center;gap:14px;margin:10px 0 22px}.logo{border:3px solid #173b65;color:#173b65;font-weight:900;font-size:21px;padding:12px 7px;letter-spacing:-1px}.subtitulo{font-size:12px;color:#526579;margin-top:5px}.tarjeta{background:white;padding:17px;border-radius:10px;margin:15px 0;box-shadow:0 1px 5px #0001}label{display:block;margin-top:15px;font-weight:bold}input,select,button{width:100%;padding:12px;margin-top:7px;border-radius:7px;font-size:16px}input,select{border:1px solid #b8c3cf;background:white}button{border:0;background:#1765ae;color:white;font-weight:bold;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.verde{background:#16834a}.gris{background:#526579}.secundario{background:#e5edf5;color:#173b65}#resultado{white-space:pre-line;line-height:1.8;overflow-wrap:anywhere}.detalle{font-size:14px;white-space:pre-line;line-height:1.6}.aviso{font-size:12px;color:#526579;line-height:1.5}.estado{font-size:14px;line-height:1.5;color:#526579}.fila{display:flex;gap:8px;align-items:center}.fila>*{min-width:0}.fila select{flex:1}.fila button{width:auto;white-space:nowrap}[hidden]{display:none!important}
 
 .navegacion,.selector-control{display:flex;gap:8px}
 .navegacion button,.selector-control button{flex:1;min-width:0;margin:0}
-.navegacion{margin:15px 0}.selector-control{margin:12px 0}
+.navegacion{margin:15px 0}.selector-control{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
 .navegacion button[aria-pressed="true"],.selector-control button[aria-pressed="true"]{background:#1765ae;color:white}
 .orden-control{padding:13px 0;border-top:1px solid #dce4ed}
 .orden-cabecera{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -34,7 +34,7 @@
 </style>
 </head>
 <body>
-<div class="encabezado"><div class="logo">CCWE</div><div><h1>Órdenes de combustible</h1><div class="subtitulo">Sistema de autorización de cargas · v27</div></div></div>
+<div class="encabezado"><div class="logo">CCWE</div><div><h1>Órdenes de combustible</h1><div class="subtitulo">Sistema de autorización de cargas · v28</div></div></div>
 <div class="tarjeta" id="pantallaLogin"><h3>Ingresar a CCWE</h3><label for="email">Usuario (correo electrónico)</label><input id="email" type="email" autocomplete="username" placeholder="usuario@ejemplo.com"><label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password"><button id="ingresar">Ingresar</button><p class="estado" id="estadoLogin">Ingresá con tu usuario de Firebase.</p></div>
 <div id="pantallaApp" hidden>
 <div class="tarjeta"><div class="estado" id="usuarioActual"></div><button class="gris" id="salir">Cerrar sesión</button></div>
@@ -56,6 +56,8 @@
 <div class="tarjeta"><h3>Control de órdenes</h3>
 <div class="selector-control" role="group" aria-label="Órdenes visibles">
 <button id="verPendientes" type="button" class="secundario" aria-pressed="true">Pendientes</button>
+<button id="verProcesadas" type="button" class="secundario" aria-pressed="false">Procesadas</button>
+<button id="verAnuladas" type="button" class="secundario" aria-pressed="false">Anuladas</button>
 <button id="verTodas" type="button" class="secundario" aria-pressed="false">Todas</button>
 </div>
 <p class="estado" id="estadoHistorial" role="status">Cargando...</p>
@@ -75,7 +77,7 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const estacionesRef=collection(db,"ESTACIONES"),propietariosRef=collection(db,"PROPIETARIOS"),ordenesRef=collection(db,"ORDENES"),contadorRef=doc(db,"CONTADORES","ordenes");
 const CLAVE="ordenesCombustible";let ordenActual=null,unsubscribeEstaciones=null,unsubscribePropietarios=null,unsubscribeOrdenes=null,estacionesDisponibles=false,propietariosDisponibles=false,generando=false;
 const elemento=id=>document.getElementById(id);
-let ordenesControl=[],soloPendientes=true,controlDisponible=false,controlCache=false,controlError="",sesionControl=0;
+let ordenesControl=[],filtroEstado="pendiente",controlDisponible=false,controlCache=false,controlError="",sesionControl=0;
 const cambiosControl=new Map(),erroresControl=new Map();
 const ESTADOS_ORDEN={pendiente:"Pendiente",procesada:"Procesada",anulada:"Anulada"};
 function estadoOrden(o){return Object.hasOwn(ESTADOS_ORDEN,o.estado)?o.estado:"pendiente";}
@@ -87,18 +89,21 @@ function cambiarVista(control){
 }
 elemento("irEmision").addEventListener("click",()=>cambiarVista(false));
 elemento("irControl").addEventListener("click",()=>cambiarVista(true));
-function elegirListado(pendientes){
-  soloPendientes=pendientes;
-  elemento("verPendientes").setAttribute("aria-pressed",String(pendientes));
-  elemento("verTodas").setAttribute("aria-pressed",String(!pendientes));
+const FILTROS_CONTROL={pendiente:"verPendientes",procesada:"verProcesadas",anulada:"verAnuladas",todas:"verTodas"};
+function elegirListado(filtro){
+  filtroEstado=filtro;
+  for(const [valor,id] of Object.entries(FILTROS_CONTROL)){
+    elemento(id).setAttribute("aria-pressed",String(filtro===valor));
+  }
   mostrarControl();
 }
-elemento("verPendientes").addEventListener("click",()=>elegirListado(true));
-elemento("verTodas").addEventListener("click",()=>elegirListado(false));
+for(const [valor,id] of Object.entries(FILTROS_CONTROL)){
+  elemento(id).addEventListener("click",()=>elegirListado(valor));
+}
 function errorAmigable(e){const cod=e?.code||"";if(cod.includes("invalid-credential")||cod.includes("wrong-password")||cod.includes("user-not-found"))return "Usuario o contraseña incorrectos.";if(cod.includes("permission-denied"))return "Firebase rechazó la operación. Verificá las reglas, el contador y la sesión.";if(cod.includes("network")||cod.includes("unavailable"))return "Sin conexión con Firebase. Comprobá Internet.";return e?.message||"Ocurrió un error.";}
 elemento("ingresar").addEventListener("click",async()=>{const email=elemento("email").value.trim(),password=elemento("password").value;if(!email||!password){elemento("estadoLogin").textContent="Completá usuario y contraseña.";return;}elemento("ingresar").disabled=true;elemento("estadoLogin").textContent="Ingresando...";try{await signInWithEmailAndPassword(auth,email,password);elemento("password").value="";}catch(e){elemento("estadoLogin").textContent=errorAmigable(e);}finally{elemento("ingresar").disabled=false;}});
 elemento("salir").addEventListener("click",async()=>{try{await signOut(auth);}catch(e){alert(errorAmigable(e));}});
-onAuthStateChanged(auth,user=>{for(const u of [unsubscribeEstaciones,unsubscribePropietarios,unsubscribeOrdenes])if(u)u();unsubscribeEstaciones=unsubscribePropietarios=unsubscribeOrdenes=null;estacionesDisponibles=propietariosDisponibles=false;elemento("pantallaLogin").hidden=!!user;elemento("pantallaApp").hidden=!user;elemento("comprobante").hidden=true;ordenActual=null;sesionControl++;ordenesControl=[];controlDisponible=false;controlCache=false;controlError="";cambiosControl.clear();erroresControl.clear();elemento("mensajeControl").hidden=true;elemento("historial").replaceChildren();elegirListado(true);cambiarVista(false);if(!user){elemento("estadoLogin").textContent="Ingresá con tu cuenta de Firebase Authentication.";return;}elemento("usuarioActual").textContent="Sesión iniciada: "+user.email;escucharEstaciones();escucharPropietarios();escucharOrdenes();mostrarHistorialLocal();});
+onAuthStateChanged(auth,user=>{for(const u of [unsubscribeEstaciones,unsubscribePropietarios,unsubscribeOrdenes])if(u)u();unsubscribeEstaciones=unsubscribePropietarios=unsubscribeOrdenes=null;estacionesDisponibles=propietariosDisponibles=false;elemento("pantallaLogin").hidden=!!user;elemento("pantallaApp").hidden=!user;elemento("comprobante").hidden=true;ordenActual=null;sesionControl++;ordenesControl=[];controlDisponible=false;controlCache=false;controlError="";cambiosControl.clear();erroresControl.clear();elemento("mensajeControl").hidden=true;elemento("historial").replaceChildren();elegirListado("pendiente");cambiarVista(false);if(!user){elemento("estadoLogin").textContent="Ingresá con tu cuenta de Firebase Authentication.";return;}elemento("usuarioActual").textContent="Sesión iniciada: "+user.email;escucharEstaciones();escucharPropietarios();escucharOrdenes();mostrarHistorialLocal();});
 function escucharLista(ref,idSelector,idEstado,nombrePlural,alActualizar){elemento(idEstado).textContent="Cargando "+nombrePlural+"...";elemento(idSelector).replaceChildren(new Option("Cargando "+nombrePlural+"...",""));return onSnapshot(query(ref,orderBy("nombre")),snapshot=>{const seleccion=elemento(idSelector).value;const opciones=[new Option("Seleccioná "+(idSelector==="estacion"?"una estación":"un propietario"),"")];snapshot.forEach(d=>{const nombre=d.data().nombre;if(typeof nombre==="string"&&nombre.trim())opciones.push(new Option(nombre,d.id));});elemento(idSelector).replaceChildren(...opciones);if([...elemento(idSelector).options].some(o=>o.value===seleccion))elemento(idSelector).value=seleccion;alActualizar(true);elemento(idEstado).textContent=opciones.length===1?"Todavía no hay "+nombrePlural+". Agregá uno.":nombrePlural.charAt(0).toUpperCase()+nombrePlural.slice(1)+" disponibles: "+(opciones.length-1);},e=>{alActualizar(false);elemento(idSelector).replaceChildren(new Option("No se pudieron cargar",""));elemento(idEstado).textContent=errorAmigable(e);});}
 function escucharEstaciones(){unsubscribeEstaciones=escucharLista(estacionesRef,"estacion","estadoEstaciones","estaciones",v=>estacionesDisponibles=v);}
 function escucharPropietarios(){unsubscribePropietarios=escucharLista(propietariosRef,"propietario","estadoPropietarios","propietarios",v=>propietariosDisponibles=v);}
@@ -162,7 +167,7 @@ function tarjetaControl({id,orden:o}){
 function mostrarControl(){
   const historial=elemento("historial"),info=elemento("estadoHistorial");
   const pendientes=ordenesControl.filter(({orden})=>estadoOrden(orden)==="pendiente");
-  const visibles=soloPendientes?pendientes:ordenesControl;
+  const visibles=filtroEstado==="todas"?ordenesControl:ordenesControl.filter(({orden})=>estadoOrden(orden)===filtroEstado);
   if(controlError){info.textContent=controlError;}
   else if(!controlDisponible){info.textContent="Cargando órdenes oficiales...";}
   else{
@@ -176,7 +181,7 @@ function mostrarControl(){
   if(controlDisponible&&!visibles.length){
     const aviso=document.createElement("p");
     aviso.className="estado";
-    aviso.textContent=soloPendientes?"No hay órdenes pendientes.":"Todavía no hay órdenes oficiales.";
+    aviso.textContent=filtroEstado==="todas"?"Todavía no hay órdenes oficiales.":"No hay órdenes "+ESTADOS_ORDEN[filtroEstado].toLowerCase()+"s.";
     fragmento.append(aviso);
   }
   historial.append(fragmento);
