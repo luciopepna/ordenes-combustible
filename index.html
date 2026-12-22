@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CCWE | Órdenes de combustible</title>
-<meta name="ccwe-version" content="26">
+<meta name="ccwe-version" content="27">
 <script>
 (function(){"use strict";const v=document.querySelector('meta[name="ccwe-version"]').content;const u=new URL('index.html',location.href);u.search='';u.hash='';const c=new AbortController();const t=setTimeout(()=>c.abort(),6000);fetch(u+'?comprobar='+Date.now(),{cache:'no-store',signal:c.signal}).then(async r=>{if(!r.ok)return;const h=await r.text();const m=h.match(/<meta\s+name=["']ccwe-version["']\s+content=["']([^"']+)["']/i);if(!m||m[1]===v||new URL(location.href).searchParams.get('v')===m[1])return;const n=new URL(location.href);n.searchParams.set('v',m[1]);location.replace(n.toString());}).catch(()=>{}).finally(()=>clearTimeout(t));})();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
-*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f0f3f7;color:#243247;margin:0;padding:16px}h1{font-size:23px;color:#173b65;margin:0}h2{font-size:19px;color:#173b65}h3{margin-top:0}.encabezado{display:flex;align-items:center;gap:14px;margin:10px 0 22px}.logo{border:3px solid #173b65;color:#173b65;font-weight:900;font-size:21px;padding:12px 7px;letter-spacing:-1px}.subtitulo{font-size:12px;color:#526579;margin-top:5px}.tarjeta{background:white;padding:17px;border-radius:10px;margin:15px 0;box-shadow:0 1px 5px #0001}label{display:block;margin-top:15px;font-weight:bold}input,select,button{width:100%;padding:12px;margin-top:7px;border-radius:7px;font-size:16px}input,select{border:1px solid #b8c3cf;background:white}button{border:0;background:#1765ae;color:white;font-weight:bold;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.verde{background:#16834a}.gris{background:#526579}.secundario{background:#e5edf5;color:#173b65}#resultado{white-space:pre-line;line-height:1.8;overflow-wrap:anywhere}.detalle{font-size:14px;white-space:pre-line;line-height:1.6}.aviso{font-size:12px;color:#526579;line-height:1.5}.estado{font-size:14px;line-height:1.5;color:#526579}.fila{display:flex;gap:8px;align-items:center}.fila>*{min-width:0}.fila select{flex:1}.fila button{width:auto;white-space:nowrap}[hidden]{display:none!important}
+{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f0f3f7;color:#243247;margin:0;padding:16px}h1{font-size:23px;color:#173b65;margin:0}h2{font-size:19px;color:#173b65}h3{margin-top:0}.encabezado{display:flex;align-items:center;gap:14px;margin:10px 0 22px}.logo{border:3px solid #173b65;color:#173b65;font-weight:900;font-size:21px;padding:12px 7px;letter-spacing:-1px}.subtitulo{font-size:12px;color:#526579;margin-top:5px}.tarjeta{background:white;padding:17px;border-radius:10px;margin:15px 0;box-shadow:0 1px 5px #0001}label{display:block;margin-top:15px;font-weight:bold}input,select,button{width:100%;padding:12px;margin-top:7px;border-radius:7px;font-size:16px}input,select{border:1px solid #b8c3cf;background:white}button{border:0;background:#1765ae;color:white;font-weight:bold;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.verde{background:#16834a}.gris{background:#526579}.secundario{background:#e5edf5;color:#173b65}#resultado{white-space:pre-line;line-height:1.8;overflow-wrap:anywhere}.detalle{font-size:14px;white-space:pre-line;line-height:1.6}.aviso{font-size:12px;color:#526579;line-height:1.5}.estado{font-size:14px;line-height:1.5;color:#526579}.fila{display:flex;gap:8px;align-items:center}.fila>{min-width:0}.fila select{flex:1}.fila button{width:auto;white-space:nowrap}[hidden]{display:none!important}
 
 .navegacion,.selector-control{display:flex;gap:8px}
 .navegacion button,.selector-control button{flex:1;min-width:0;margin:0}
@@ -26,17 +26,15 @@
 .datos-control{font-size:14px;line-height:1.5;margin:8px 0;white-space:pre-line;overflow-wrap:anywhere}
 .acciones-control{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .acciones-control button{font-size:13px;padding:10px 3px;margin:0;min-height:44px}
-.acciones-control .accion-pendiente{background:#926600}
-.acciones-control .accion-procesada{background:#16834a}
-.acciones-control .accion-anulada{background:#b33338}
-.acciones-control button[aria-pressed="true"]{background:#e5edf5;color:#243247;box-shadow:inset 0 0 0 2px #aab8c8;opacity:1;cursor:default}
+.acciones-control button{background:#d5d7da;color:#454950}
+.acciones-control button[aria-pressed="true"]{background:#16834a;color:white;opacity:1;cursor:default}
 .ver-control{width:auto;font-size:13px;padding:8px 12px;margin-top:8px}
 .error-control{color:#a12626;font-size:13px;margin:8px 0 0}
 @media(min-width:720px){body{max-width:850px;margin:auto}}
 </style>
 </head>
 <body>
-<div class="encabezado"><div class="logo">CCWE</div><div><h1>Órdenes de combustible</h1><div class="subtitulo">Sistema de autorización de cargas · v26</div></div></div>
+<div class="encabezado"><div class="logo">CCWE</div><div><h1>Órdenes de combustible</h1><div class="subtitulo">Sistema de autorización de cargas · v27</div></div></div>
 <div class="tarjeta" id="pantallaLogin"><h3>Ingresar a CCWE</h3><label for="email">Usuario (correo electrónico)</label><input id="email" type="email" autocomplete="username" placeholder="usuario@ejemplo.com"><label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password"><button id="ingresar">Ingresar</button><p class="estado" id="estadoLogin">Ingresá con tu usuario de Firebase.</p></div>
 <div id="pantallaApp" hidden>
 <div class="tarjeta"><div class="estado" id="usuarioActual"></div><button class="gris" id="salir">Cerrar sesión</button></div>
