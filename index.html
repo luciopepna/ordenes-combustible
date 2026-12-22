@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CCWE | Órdenes de combustible</title>
-<meta name="ccwe-version" content="29">
+<meta name="ccwe-version" content="31">
 <script>
 (function(){"use strict";const v=document.querySelector('meta[name="ccwe-version"]').content;const u=new URL('index.html',location.href);u.search='';u.hash='';const c=new AbortController();const t=setTimeout(()=>c.abort(),6000);fetch(u+'?comprobar='+Date.now(),{cache:'no-store',signal:c.signal}).then(async r=>{if(!r.ok)return;const h=await r.text();const m=h.match(/<meta\s+name=["']ccwe-version["']\s+content=["']([^"']+)["']/i);if(!m||m[1]===v||new URL(location.href).searchParams.get('v')===m[1])return;const n=new URL(location.href);n.searchParams.set('v',m[1]);location.replace(n.toString());}).catch(()=>{}).finally(()=>clearTimeout(t));})();
 </script>
@@ -31,10 +31,17 @@
 .ver-control{width:auto;font-size:13px;padding:8px 12px;margin-top:8px}
 .error-control{color:#a12626;font-size:13px;margin:8px 0 0}
 @media(min-width:720px){body{max-width:850px;margin:auto}}
+
+.filtros-control{border-top:1px solid #dce4ed;padding-top:4px;margin-top:12px}
+.filtros-control label{font-size:14px;margin-top:10px}
+.filtros-control select,.filtros-control input{width:100%;min-width:0}
+.fechas-control{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.filtros-control button{margin-top:12px}
+@media(max-width:340px){.fechas-control{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<div class="encabezado"><div class="logo">CCWE</div><div><h1>Órdenes de combustible</h1><div class="subtitulo">Sistema de autorización de cargas · v30</div></div></div>
+<div class="encabezado"><div class="logo">CCWE</div><div><h1>Órdenes de combustible</h1><div class="subtitulo">Sistema de autorización de cargas · v31</div></div></div>
 <div class="tarjeta" id="pantallaLogin"><h3>Ingresar a CCWE</h3><label for="email">Usuario (correo electrónico)</label><input id="email" type="email" autocomplete="username" placeholder="usuario@ejemplo.com"><label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password"><button id="ingresar">Ingresar</button><p class="estado" id="estadoLogin">Ingresá con tu usuario de Firebase.</p></div>
 <div id="pantallaApp" hidden>
 <div class="tarjeta"><div class="estado" id="usuarioActual"></div><button class="gris" id="salir">Cerrar sesión</button></div>
@@ -59,6 +66,18 @@
 <button id="verProcesadas" type="button" class="secundario" aria-pressed="false">Procesadas</button>
 <button id="verAnuladas" type="button" class="secundario" aria-pressed="false">Anuladas</button>
 <button id="verTodas" type="button" class="secundario" aria-pressed="false">Todas</button>
+</div>
+<div class="filtros-control" role="group" aria-label="Filtros de órdenes">
+<label for="filtroEstacion">Estación de servicio</label>
+<select id="filtroEstacion"><option value="">Todas las estaciones</option></select>
+<label for="filtroTransportista">Transportista</label>
+<select id="filtroTransportista"><option value="">Todos los transportistas</option></select>
+<div class="fechas-control">
+<div><label for="filtroDesde">Desde</label><input id="filtroDesde" type="date"></div>
+<div><label for="filtroHasta">Hasta</label><input id="filtroHasta" type="date"></div>
+</div>
+<button id="limpiarFiltros" type="button" class="secundario">Limpiar filtros</button>
+<p class="error-control" id="errorFiltros" role="status" hidden></p>
 </div>
 <p class="estado" id="estadoHistorial" role="status">Cargando...</p>
 <p class="estado" id="mensajeControl" role="status" hidden></p>
@@ -100,11 +119,78 @@ function elegirListado(filtro){
 for(const [valor,id] of Object.entries(FILTROS_CONTROL)){
   elemento(id).addEventListener("click",()=>elegirListado(valor));
 }
+
+// Filtros independientes de emisión, aplicados al historial oficial ya sincronizado.
+const IDS_FILTROS=["filtroEstacion","filtroTransportista","filtroDesde","filtroHasta"];
+const catalogosControl={estacion:[],propietario:[]};
+function claveFiltro(nombre){
+  return String(nombre??"").trim().replace(/\s+/g," ").toLocaleLowerCase("es-AR");
+}
+function opcionesFiltro(id,clave,titulo){
+  const select=elemento(id),anterior=select.value;
+  const nombreAnterior=select.selectedOptions[0]?.textContent||"";
+  const mapa=new Map();
+  function agregar(nombre){
+    const k=claveFiltro(nombre);
+    if(k&&!mapa.has(k))mapa.set(k,String(nombre).trim());
+  }
+  for(const nombre of catalogosControl[clave])agregar(nombre);
+  for(const {orden} of ordenesControl)agregar(orden[clave]);
+  // Mantener una selección aun si temporalmente deja de haber coincidencias.
+  if(anterior&&!mapa.has(anterior))mapa.set(anterior,nombreAnterior||anterior);
+  const nombres=[...mapa].sort((a,b)=>a[1].localeCompare(b[1],"es-AR"));
+  select.replaceChildren(new Option(titulo,""),...nombres.map(([k,n])=>new Option(n,k)));
+  select.value=anterior;
+}
+function actualizarOpcionesControl(){
+  opcionesFiltro("filtroEstacion","estacion","Todas las estaciones");
+  opcionesFiltro("filtroTransportista","propietario","Todos los transportistas");
+}
+function limpiarFiltrosControl(){
+  for(const id of IDS_FILTROS)elemento(id).value="";
+}
+function filtrosControl(){
+  return {estacion:elemento("filtroEstacion").value,propietario:elemento("filtroTransportista").value,
+    desde:elemento("filtroDesde").value,hasta:elemento("filtroHasta").value};
+}
+function fechaOrdenISO(o){
+  const fecha=String(o.fecha??"").trim();
+  // Priorizar la fecha de emisión que figura en la orden (día/mes/año).
+  const m=fecha.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?=\s|,|$)/);
+  if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
+  const iso=fecha.match(/^(\d{4}-\d{2}-\d{2})(?=T|\s|,|$)/);
+  if(iso)return iso[1];
+  // Respaldo para órdenes antiguas sin fecha de emisión legible.
+  try{
+    const d=o.creadoEn?.toDate?.();
+    if(d&&Number.isFinite(d.getTime())){
+      const partes=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);
+      const v=tipo=>partes.find(p=>p.type===tipo)?.value;
+      return v("year")+"-"+v("month")+"-"+v("day");
+    }
+  }catch(e){}
+  return "";
+}
+function aplicarFiltrosControl(registros,f){
+  if(f.desde&&f.hasta&&f.desde>f.hasta)return [];
+  return registros.filter(({orden:o})=>{
+    if(f.estacion&&claveFiltro(o.estacion)!==f.estacion)return false;
+    if(f.propietario&&claveFiltro(o.propietario)!==f.propietario)return false;
+    if(f.desde||f.hasta){
+      const fecha=fechaOrdenISO(o);
+      if(!fecha||(f.desde&&fecha<f.desde)||(f.hasta&&fecha>f.hasta))return false;
+    }
+    return true;
+  });
+}
+for(const id of IDS_FILTROS)elemento(id).addEventListener("change",mostrarControl);
+elemento("limpiarFiltros").addEventListener("click",()=>{limpiarFiltrosControl();mostrarControl();});
+
 function errorAmigable(e){const cod=e?.code||"";if(cod.includes("invalid-credential")||cod.includes("wrong-password")||cod.includes("user-not-found"))return "Usuario o contraseña incorrectos.";if(cod.includes("permission-denied"))return "Firebase rechazó la operación. Verificá las reglas, el contador y la sesión.";if(cod.includes("network")||cod.includes("unavailable"))return "Sin conexión con Firebase. Comprobá Internet.";return e?.message||"Ocurrió un error.";}
 elemento("ingresar").addEventListener("click",async()=>{const email=elemento("email").value.trim(),password=elemento("password").value;if(!email||!password){elemento("estadoLogin").textContent="Completá usuario y contraseña.";return;}elemento("ingresar").disabled=true;elemento("estadoLogin").textContent="Ingresando...";try{await signInWithEmailAndPassword(auth,email,password);elemento("password").value="";}catch(e){elemento("estadoLogin").textContent=errorAmigable(e);}finally{elemento("ingresar").disabled=false;}});
 elemento("salir").addEventListener("click",async()=>{try{await signOut(auth);}catch(e){alert(errorAmigable(e));}});
-onAuthStateChanged(auth,user=>{for(const u of [unsubscribeEstaciones,unsubscribePropietarios,unsubscribeOrdenes])if(u)u();unsubscribeEstaciones=unsubscribePropietarios=unsubscribeOrdenes=null;estacionesDisponibles=propietariosDisponibles=false;elemento("pantallaLogin").hidden=!!user;elemento("pantallaApp").hidden=!user;elemento("comprobante").hidden=true;ordenActual=null;sesionControl++;ordenesControl=[];controlDisponible=false;controlCache=false;controlError="";cambiosControl.clear();erroresControl.clear();elemento("mensajeControl").hidden=true;elemento("historial").replaceChildren();elegirListado("pendiente");cambiarVista(false);if(!user){elemento("estadoLogin").textContent="Ingresá con tu cuenta de Firebase Authentication.";return;}elemento("usuarioActual").textContent="Sesión iniciada: "+user.email;escucharEstaciones();escucharPropietarios();escucharOrdenes();mostrarHistorialLocal();});
-function escucharLista(ref,idSelector,idEstado,nombrePlural,alActualizar){elemento(idEstado).textContent="Cargando "+nombrePlural+"...";elemento(idSelector).replaceChildren(new Option("Cargando "+nombrePlural+"...",""));return onSnapshot(query(ref,orderBy("nombre")),snapshot=>{const seleccion=elemento(idSelector).value;const opciones=[new Option("Seleccioná "+(idSelector==="estacion"?"una estación":"un propietario"),"")];snapshot.forEach(d=>{const nombre=d.data().nombre;if(typeof nombre==="string"&&nombre.trim())opciones.push(new Option(nombre,d.id));});elemento(idSelector).replaceChildren(...opciones);if([...elemento(idSelector).options].some(o=>o.value===seleccion))elemento(idSelector).value=seleccion;alActualizar(true);elemento(idEstado).textContent=opciones.length===1?"Todavía no hay "+nombrePlural+". Agregá uno.":nombrePlural.charAt(0).toUpperCase()+nombrePlural.slice(1)+" disponibles: "+(opciones.length-1);},e=>{alActualizar(false);elemento(idSelector).replaceChildren(new Option("No se pudieron cargar",""));elemento(idEstado).textContent=errorAmigable(e);});}
+onAuthStateChanged(auth,user=>{for(const u of [unsubscribeEstaciones,unsubscribePropietarios,unsubscribeOrdenes])if(u)u();unsubscribeEstaciones=unsubscribePropietarios=unsubscribeOrdenes=null;estacionesDisponibles=propietariosDisponibles=false;elemento("pantallaLogin").hidden=!!user;elemento("pantallaApp").hidden=!user;elemento("comprobante").hidden=true;ordenActual=null;sesionControl++;ordenesControl=[];catalogosControl.estacion=[];catalogosControl.propietario=[];limpiarFiltrosControl();actualizarOpcionesControl();controlDisponible=false;controlCache=false;controlError="";cambiosControl.clear();erroresControl.clear();elemento("mensajeControl").hidden=true;elemento("historial").replaceChildren();elegirListado("pendiente");cambiarVista(false);if(!user){elemento("estadoLogin").textContent="Ingresá con tu cuenta de Firebase Authentication.";return;}elemento("usuarioActual").textContent="Sesión iniciada: "+user.email;escucharEstaciones();escucharPropietarios();escucharOrdenes();mostrarHistorialLocal();});
+function escucharLista(ref,idSelector,idEstado,nombrePlural,alActualizar){elemento(idEstado).textContent="Cargando "+nombrePlural+"...";elemento(idSelector).replaceChildren(new Option("Cargando "+nombrePlural+"...",""));return onSnapshot(query(ref,orderBy("nombre")),snapshot=>{const seleccion=elemento(idSelector).value;const opciones=[new Option("Seleccioná "+(idSelector==="estacion"?"una estación":"un propietario"),"")];snapshot.forEach(d=>{const nombre=d.data().nombre;if(typeof nombre==="string"&&nombre.trim())opciones.push(new Option(nombre,d.id));});elemento(idSelector).replaceChildren(...opciones);if([...elemento(idSelector).options].some(o=>o.value===seleccion))elemento(idSelector).value=seleccion;catalogosControl[idSelector]=opciones.slice(1).map(o=>o.textContent);actualizarOpcionesControl();mostrarControl();alActualizar(true);elemento(idEstado).textContent=opciones.length===1?"Todavía no hay "+nombrePlural+". Agregá uno.":nombrePlural.charAt(0).toUpperCase()+nombrePlural.slice(1)+" disponibles: "+(opciones.length-1);},e=>{alActualizar(false);elemento(idSelector).replaceChildren(new Option("No se pudieron cargar",""));elemento(idEstado).textContent=errorAmigable(e);});}
 function escucharEstaciones(){unsubscribeEstaciones=escucharLista(estacionesRef,"estacion","estadoEstaciones","estaciones",v=>estacionesDisponibles=v);}
 function escucharPropietarios(){unsubscribePropietarios=escucharLista(propietariosRef,"propietario","estadoPropietarios","propietarios",v=>propietariosDisponibles=v);}
 function configurarAgregar({abrir,cancelar,panel,input,guardar,selector,ref,tipo,disponible}){elemento(abrir).addEventListener("click",()=>{elemento(panel).hidden=false;elemento(input).focus();});elemento(cancelar).addEventListener("click",()=>{elemento(panel).hidden=true;elemento(input).value="";});elemento(guardar).addEventListener("click",async()=>{const nombre=elemento(input).value.trim();if(!nombre){alert("Escribí el nombre de "+tipo+".");return;}if(!auth.currentUser){alert("Primero iniciá sesión.");return;}if(!disponible()){alert("Esperá a que se cargue la lista.");return;}const existente=[...elemento(selector).options].find(o=>o.textContent.trim().toLocaleLowerCase("es-AR")===nombre.toLocaleLowerCase("es-AR"));if(existente){elemento(selector).value=existente.value;alert("Ese nombre ya está en la lista.");return;}elemento(guardar).disabled=true;try{const d=await addDoc(ref,{nombre});elemento(panel).hidden=true;elemento(input).value="";const seleccionar=()=>{if([...elemento(selector).options].some(o=>o.value===d.id)){elemento(selector).value=d.id;return true;}return false;};if(!seleccionar()){const observador=new MutationObserver(()=>{if(seleccionar())observador.disconnect();});observador.observe(elemento(selector),{childList:true});setTimeout(()=>observador.disconnect(),10000);}alert(tipo.charAt(0).toUpperCase()+tipo.slice(1)+" agregado correctamente.");}catch(e){alert("No se pudo agregar: "+errorAmigable(e));}finally{elemento(guardar).disabled=false;}});}
@@ -227,30 +313,33 @@ function tarjetaControl({id,orden:o}){
 }
 function mostrarControl(){
   const historial=elemento("historial"),info=elemento("estadoHistorial");
-  const pendientes=ordenesControl.filter(({orden})=>estadoOrden(orden)==="pendiente");
-  const visibles=filtroEstado==="todas"?ordenesControl:ordenesControl.filter(({orden})=>estadoOrden(orden)===filtroEstado);
+  const f=filtrosControl(),rangoInvalido=!!(f.desde&&f.hasta&&f.desde>f.hasta);
+  const hayFiltros=Object.values(f).some(Boolean);
+  const error=elemento("errorFiltros");
+  error.hidden=!rangoInvalido;
+  error.textContent=rangoInvalido?"La fecha Desde no puede ser posterior a Hasta.":"";
+  const filtradas=aplicarFiltrosControl(ordenesControl,f);
+  const visibles=filtroEstado==="todas"?filtradas:filtradas.filter(({orden})=>estadoOrden(orden)===filtroEstado);
+  const cantidades={pendiente:0,procesada:0,anulada:0,todas:filtradas.length};
+  for(const {orden} of filtradas)cantidades[estadoOrden(orden)]++;
   if(controlError){info.textContent=controlError;}
   else if(!controlDisponible){info.textContent="Cargando órdenes oficiales...";}
   else{
-    info.textContent="Pendientes: "+pendientes.length+" · Total: "+ordenesControl.length
+    info.textContent="Mostrando "+visibles.length+" de "+filtradas.length+" órdenes"+(hayFiltros?" que coinciden con los filtros":"")
+      +(hayFiltros?" · Total general: "+ordenesControl.length:"")
       +(controlCache?" · Datos en caché; esperá la conexión para cambiar estados.":"");
-  }
-  const cantidades={pendiente:0,procesada:0,anulada:0,todas:ordenesControl.length};
-  for(const {orden} of ordenesControl){
-    const estado=estadoOrden(orden);
-    if(estado==="pendiente"||estado==="procesada"||estado==="anulada") cantidades[estado]++;
   }
   const nombres={pendiente:"Pendientes",procesada:"Procesadas",anulada:"Anuladas",todas:"Todas"};
   for(const [valor,id] of Object.entries(FILTROS_CONTROL)){
-    elemento(id).textContent=nombres[valor]+" ("+cantidades[valor]+")";
+    elemento(id).textContent=nombres[valor]+" ("+(controlDisponible?cantidades[valor]:"—")+")";
   }
   historial.replaceChildren();
   const fragmento=document.createDocumentFragment();
   for(const registro of visibles)fragmento.append(tarjetaControl(registro));
-  if(controlDisponible&&!visibles.length){
+  if(controlDisponible&&!visibles.length&&!rangoInvalido){
     const aviso=document.createElement("p");
     aviso.className="estado";
-    aviso.textContent=filtroEstado==="todas"?"Todavía no hay órdenes oficiales.":"No hay órdenes "+ESTADOS_ORDEN[filtroEstado].toLowerCase()+"s.";
+    aviso.textContent=hayFiltros?"No hay órdenes que coincidan con los filtros y el estado seleccionados.":(filtroEstado==="todas"?"Todavía no hay órdenes oficiales.":"No hay órdenes "+ESTADOS_ORDEN[filtroEstado].toLowerCase()+"s.");
     fragmento.append(aviso);
   }
   historial.append(fragmento);
@@ -287,7 +376,7 @@ function escucharOrdenes(){
     if(sesion!==sesionControl)return;
     ordenesControl=snapshot.docs.map(d=>({id:d.id,orden:d.data()}));
     controlDisponible=true;controlCache=snapshot.metadata.fromCache;controlError="";
-    mostrarControl();
+    actualizarOpcionesControl();mostrarControl();
   },e=>{
     if(sesion!==sesionControl)return;
     controlDisponible=false;controlError="No se pudo cargar el historial: "+errorAmigable(e);mostrarControl();
