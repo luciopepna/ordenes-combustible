@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CCWE | Órdenes de combustible</title>
-<meta name="ccwe-version" content="28">
+<meta name="ccwe-version" content="29">
 <script>
 (function(){"use strict";const v=document.querySelector('meta[name="ccwe-version"]').content;const u=new URL('index.html',location.href);u.search='';u.hash='';const c=new AbortController();const t=setTimeout(()=>c.abort(),6000);fetch(u+'?comprobar='+Date.now(),{cache:'no-store',signal:c.signal}).then(async r=>{if(!r.ok)return;const h=await r.text();const m=h.match(/<meta\s+name=["']ccwe-version["']\s+content=["']([^"']+)["']/i);if(!m||m[1]===v||new URL(location.href).searchParams.get('v')===m[1])return;const n=new URL(location.href);n.searchParams.set('v',m[1]);location.replace(n.toString());}).catch(()=>{}).finally(()=>clearTimeout(t));})();
 </script>
@@ -34,7 +34,7 @@
 </style>
 </head>
 <body>
-<div class="encabezado"><div class="logo">CCWE</div><div><h1>Órdenes de combustible</h1><div class="subtitulo">Sistema de autorización de cargas · v28</div></div></div>
+<div class="encabezado"><div class="logo">CCWE</div><div><h1>Órdenes de combustible</h1><div class="subtitulo">Sistema de autorización de cargas · v29</div></div></div>
 <div class="tarjeta" id="pantallaLogin"><h3>Ingresar a CCWE</h3><label for="email">Usuario (correo electrónico)</label><input id="email" type="email" autocomplete="username" placeholder="usuario@ejemplo.com"><label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password"><button id="ingresar">Ingresar</button><p class="estado" id="estadoLogin">Ingresá con tu usuario de Firebase.</p></div>
 <div id="pantallaApp" hidden>
 <div class="tarjeta"><div class="estado" id="usuarioActual"></div><button class="gris" id="salir">Cerrar sesión</button></div>
@@ -174,7 +174,15 @@ function mostrarControl(){
     info.textContent="Pendientes: "+pendientes.length+" · Total: "+ordenesControl.length
       +(controlCache?" · Datos en caché; esperá la conexión para cambiar estados.":"");
   }
-  elemento("verPendientes").textContent="Pendientes ("+pendientes.length+")";
+  const cantidades={pendiente:0,procesada:0,anulada:0,todas:ordenesControl.length};
+  for(const {orden} of ordenesControl){
+    const estado=estadoOrden(orden);
+    if(estado==="pendiente"||estado==="procesada"||estado==="anulada") cantidades[estado]++;
+  }
+  const nombres={pendiente:"Pendientes",procesada:"Procesadas",anulada:"Anuladas",todas:"Todas"};
+  for(const [valor,id] of Object.entries(FILTROS_CONTROL)){
+    elemento(id).textContent=nombres[valor]+" ("+cantidades[valor]+")";
+  }
   historial.replaceChildren();
   const fragmento=document.createDocumentFragment();
   for(const registro of visibles)fragmento.append(tarjetaControl(registro));
