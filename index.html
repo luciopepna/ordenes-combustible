@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CCWE | Órdenes de combustible</title>
-<meta name="ccwe-version" content="31">
+<meta name="ccwe-version" content="33">
 <script>
 (function(){"use strict";const v=document.querySelector('meta[name="ccwe-version"]').content;const u=new URL('index.html',location.href);u.search='';u.hash='';const c=new AbortController();const t=setTimeout(()=>c.abort(),6000);fetch(u+'?comprobar='+Date.now(),{cache:'no-store',signal:c.signal}).then(async r=>{if(!r.ok)return;const h=await r.text();const m=h.match(/<meta\s+name=["']ccwe-version["']\s+content=["']([^"']+)["']/i);if(!m||m[1]===v||new URL(location.href).searchParams.get('v')===m[1])return;const n=new URL(location.href);n.searchParams.set('v',m[1]);location.replace(n.toString());}).catch(()=>{}).finally(()=>clearTimeout(t));})();
 </script>
@@ -41,7 +41,7 @@
 </style>
 </head>
 <body>
-<div class="encabezado"><div class="logo">CCWE</div><div><h1>Órdenes de combustible</h1><div class="subtitulo">Sistema de autorización de cargas · v31</div></div></div>
+<div class="encabezado"><div class="logo">CCWE</div><div><h1>Órdenes de combustible</h1><div class="subtitulo">Sistema de autorización de cargas · v33</div></div></div>
 <div class="tarjeta" id="pantallaLogin"><h3>Ingresar a CCWE</h3><label for="email">Usuario (correo electrónico)</label><input id="email" type="email" autocomplete="username" placeholder="usuario@ejemplo.com"><label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password"><button id="ingresar">Ingresar</button><p class="estado" id="estadoLogin">Ingresá con tu usuario de Firebase.</p></div>
 <div id="pantallaApp" hidden>
 <div class="tarjeta"><div class="estado" id="usuarioActual"></div><button class="gris" id="salir">Cerrar sesión</button></div>
@@ -77,6 +77,7 @@
 <div><label for="filtroHasta">Hasta</label><input id="filtroHasta" type="date"></div>
 </div>
 <button id="limpiarFiltros" type="button" class="secundario">Limpiar filtros</button>
+<button id="descargarInforme" type="button" class="verde" disabled>COMPARTIR INFORME</button>
 <p class="error-control" id="errorFiltros" role="status" hidden></p>
 </div>
 <p class="estado" id="estadoHistorial" role="status">Cargando...</p>
@@ -311,6 +312,161 @@ function tarjetaControl({id,orden:o}){
   }
   return tarjeta;
 }
+// La pantalla y el informe comparten exactamente el mismo criterio de estado.
+function ordenesVisiblesControl(filtradas){
+  return filtroEstado==="todas"?filtradas:filtradas.filter(({orden})=>estadoOrden(orden)===filtroEstado);
+}
+function fechaInformeLegible(iso){return iso?iso.split("-").reverse().join("/"):"Sin límite";}
+function litrosInforme(o){
+  const n=typeof o.litros==="number"?o.litros:Number(String(o.litros??"").trim().replace(",","."));
+  return o.litros!==null&&o.litros!==undefined&&String(o.litros).trim()!==""&&Number.isFinite(n)&&n>=0?n:null;
+}
+function resumenInforme(registros){
+  const r={pendiente:{cantidad:0,litros:0},procesada:{cantidad:0,litros:0},anulada:{cantidad:0,litros:0},sinLitros:0};
+  for(const {orden:o} of registros){
+    const t=r[estadoOrden(o)],l=litrosInforme(o);
+    t.cantidad++;
+    if(l===null)r.sinLitros++;else t.litros+=l;
+  }
+  return r;
+}
+function crearInformePDF(registros,criterios){
+  if(!window.jspdf)throw new Error("No se cargó la biblioteca PDF. Comprobá tu conexión a Internet.");
+  const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:"portrait",unit:"pt",format:"a4"});
+  const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),M=28,D=W-2*M,LIM=H-54;
+  const azul=[23,59,101],gris=[90,101,113],negro=[34,34,34],borde=[205,213,222];
+  const fmt=new Intl.NumberFormat("es-AR",{maximumFractionDigits:6});
+  const txt=v=>String(v??"").replace(/\s+/g," ").trim()||"-";
+  const generado=new Intl.DateTimeFormat("es-AR",{timeZone:"America/Argentina/Buenos_Aires",dateStyle:"short",timeStyle:"short"}).format(new Date());
+  // Columnas independientes, alineadas a la izquierda salvo los litros.
+  const columnas=[{titulo:"Orden",w:47},{titulo:"Fecha",w:63},{titulo:"Transportista",w:130},{titulo:"Estación",w:D-47-63-130-64-45-58},{titulo:"Patente",w:64},{titulo:"Litros",w:45,der:true},{titulo:"Estado",w:58}];
+  let y;
+  function estilo(tam=9,bold=false,c=negro){
+    pdf.setFont("helvetica",bold?"bold":"normal");pdf.setFontSize(tam);pdf.setTextColor(...c);
+  }
+  function lineaTexto(t,x,yy,tam=9,bold=false,c=negro,opts={}){
+    estilo(tam,bold,c);pdf.text(String(t),x,yy,opts);
+  }
+  function textoAjustado(t,x,yy,w,tam=9,bold=false,c=negro){
+    estilo(tam,bold,c);const lineas=pdf.splitTextToSize(txt(t),w);
+    pdf.text(lineas,x,yy,{lineHeightFactor:1.18});
+    return lineas.length*tam*1.18;
+  }
+  function cabecera(){
+    pdf.addImage(LOGO_PDF_CCWE,"PNG",M,26,49,49,"logo_ccwe");
+    lineaTexto("INFORME DE ÓRDENES DE COMBUSTIBLE",M+61,42,15,true,azul);
+    lineaTexto("CCWE · Control de órdenes",M+61,59,10,false,gris);
+    lineaTexto("Generado: "+generado,W-M,75,8,false,gris,{align:"right"});
+    pdf.setDrawColor(...borde);pdf.setLineWidth(0.6);pdf.line(M,83,W-M,83);
+    y=98;
+    for(const t of ["Estación: "+criterios.estacion,"Transportista: "+criterios.propietario,
+      "Período: "+fechaInformeLegible(criterios.desde)+"  al  "+fechaInformeLegible(criterios.hasta),
+      "Estado: "+criterios.estado+"  |  Órdenes: "+registros.length]){
+      y+=textoAjustado(t,M,y,D,9,false,negro)+3;
+    }
+    if(criterios.cache)y+=textoAjustado("ATENCIÓN: informe basado en datos en caché; puede no estar actualizado.",M,y,D,9,true,gris)+4;
+    y+=5;
+  }
+  function encabezadoTabla(){
+    pdf.setFillColor(232,238,245);pdf.rect(M,y,D,23,"F");
+    let x=M;
+    for(const c of columnas){
+      lineaTexto(c.titulo,c.der?x+c.w-5:x+5,y+15,8.5,true,azul,c.der?{align:"right"}:{});
+      x+=c.w;
+    }
+    y+=23;
+  }
+  function nuevaPagina(tabla){
+    pdf.addPage();cabecera();if(tabla)encabezadoTabla();
+  }
+  function prepararFila(o){
+    const fecha=fechaOrdenISO(o),l=litrosInforme(o);
+    const valores=[String(o.numero??"-").padStart(6,"0"),fecha?fechaInformeLegible(fecha):txt(o.fecha),
+      txt(o.propietario),txt(o.estacion),txt(o.patente),
+      l===null?"-":fmt.format(l),ESTADOS_ORDEN[estadoOrden(o)]];
+    estilo(9);
+    const bloques=valores.map((v,i)=>(Array.isArray(v)?v:[v]).flatMap(t=>pdf.splitTextToSize(t,columnas[i].w-10)));
+    return bloques;
+  }
+  cabecera();encabezadoTabla();
+  for(const {orden:o} of registros){
+    const bloques=prepararFila(o);
+    // Dividir filas excepcionalmente largas en varias páginas sin perder datos.
+    let inicio=0,restantes=Math.max(...bloques.map(b=>b.length));
+    while(restantes>0){
+      let capacidad=Math.floor((LIM-y-10)/11);
+      if(capacidad<1){nuevaPagina(true);capacidad=Math.floor((LIM-y-10)/11);}
+      const n=Math.min(capacidad,restantes),alto=n*11+10;
+      let x=M;
+      for(let i=0;i<columnas.length;i++){
+        const c=columnas[i],b=bloques[i].slice(inicio,inicio+n);
+        if(b.length){
+          estilo(9,false,i===6?azul:negro);
+          pdf.text(b,c.der?x+c.w-5:x+5,y+12,{align:c.der?"right":"left",lineHeightFactor:11/9});
+        }
+        x+=c.w;
+      }
+      y+=alto;pdf.setDrawColor(...borde);pdf.line(M,y,W-M,y);
+      inicio+=n;restantes-=n;
+      if(restantes>0)nuevaPagina(true);
+    }
+  }
+  if(!registros.length){lineaTexto("No hay órdenes que coincidan con la búsqueda.",M+5,y+17,10,false,gris);y+=28;}
+  const r=resumenInforme(registros);
+  const vigentes=r.pendiente.litros+r.procesada.litros,total=vigentes+r.anulada.litros;
+  if(y+145>LIM)nuevaPagina(false);
+  y+=24;
+  lineaTexto("Resumen del resultado",M,y,12,true,azul);y+=19;
+  for(const [estado,desc] of [["pendiente","Pendientes"],["procesada","Procesadas"],["anulada","Anuladas"]]){
+    const t=r[estado];
+    lineaTexto(desc+" ("+t.cantidad+")",M,y,10,false);
+    lineaTexto(fmt.format(t.litros)+" L",W-M,y,10,false,negro,{align:"right"});y+=15;
+  }
+  pdf.setDrawColor(...borde);pdf.line(M,y-4,W-M,y-4);y+=10;
+  lineaTexto("Litros vigentes (pendientes + procesadas)",M,y,10,true,azul);
+  lineaTexto(fmt.format(vigentes)+" L",W-M,y,10,true,azul,{align:"right"});y+=16;
+  lineaTexto("Total registrado (incluidas anuladas)",M,y,10,false,gris);
+  lineaTexto(fmt.format(total)+" L",W-M,y,10,false,gris,{align:"right"});y+=16;
+  lineaTexto("Litros autorizados según órdenes emitidas; no equivalen a consumo comprobado.",M,y,8,false,gris);
+  if(r.sinLitros){y+=12;lineaTexto("Órdenes sin litros válidos: "+r.sinLitros+" (no sumadas).",M,y,8,false,gris);}
+  const paginas=pdf.getNumberOfPages();
+  for(let p=1;p<=paginas;p++){
+    pdf.setPage(p);pdf.setDrawColor(...borde);pdf.line(M,H-40,W-M,H-40);
+    lineaTexto("CCWE · Informe de control",M,H-26,8,false,gris);
+    lineaTexto("Página "+p+" de "+paginas,W-M,H-26,8,false,gris,{align:"right"});
+  }
+  return pdf;
+}
+async function compartirInformePDF(){
+  const f=filtrosControl();
+  if(!controlDisponible||controlError||(f.desde&&f.hasta&&f.desde>f.hasta))return;
+  const registros=ordenesVisiblesControl(aplicarFiltrosControl(ordenesControl,f));
+  const criterios={...f,estacion:elemento("filtroEstacion").selectedOptions[0]?.textContent||"Todas",
+    propietario:elemento("filtroTransportista").selectedOptions[0]?.textContent||"Todos",
+    estado:filtroEstado==="todas"?"Todas":({pendiente:"Pendientes",procesada:"Procesadas",anulada:"Anuladas"})[filtroEstado],
+    cache:controlCache};
+  try{
+    const pdf=crearInformePDF(registros,criterios);
+    const fecha=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Argentina/Buenos_Aires",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    const nombre="CCWE_Informe_"+fecha+".pdf";
+    // Compartir el archivo real; si el dispositivo no lo admite, descargarlo.
+    if(typeof navigator!=="undefined"&&typeof File==="function"&&navigator.share&&navigator.canShare){
+      const archivo=new File([pdf.output("blob")],nombre,{type:"application/pdf"});
+      try{
+        if(navigator.canShare({files:[archivo]})){
+          await navigator.share({title:"Informe de órdenes CCWE",files:[archivo]});
+          return;
+        }
+      }catch(e){
+        if(e.name==="AbortError")return;
+        // En equipos sin soporte efectivo para compartir PDF, usar descarga.
+      }
+    }
+    pdf.save(nombre);
+  }catch(e){alert("No se pudo generar el informe: "+e.message);}
+}
+elemento("descargarInforme").addEventListener("click",compartirInformePDF);
+
 function mostrarControl(){
   const historial=elemento("historial"),info=elemento("estadoHistorial");
   const f=filtrosControl(),rangoInvalido=!!(f.desde&&f.hasta&&f.desde>f.hasta);
@@ -319,7 +475,8 @@ function mostrarControl(){
   error.hidden=!rangoInvalido;
   error.textContent=rangoInvalido?"La fecha Desde no puede ser posterior a Hasta.":"";
   const filtradas=aplicarFiltrosControl(ordenesControl,f);
-  const visibles=filtroEstado==="todas"?filtradas:filtradas.filter(({orden})=>estadoOrden(orden)===filtroEstado);
+  const visibles=ordenesVisiblesControl(filtradas);
+  elemento("descargarInforme").disabled=!controlDisponible||!!controlError||rangoInvalido;
   const cantidades={pendiente:0,procesada:0,anulada:0,todas:filtradas.length};
   for(const {orden} of filtradas)cantidades[estadoOrden(orden)]++;
   if(controlError){info.textContent=controlError;}
